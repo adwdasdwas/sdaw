@@ -1,0 +1,576 @@
+-- // Vloxy Hub x Chino Hub - TP Duel Loader
+-- // Execute → pick hub → loads that TP script
+-- // Both cards say "Best TP"
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+
+local leftTP = nil
+local rightTP = nil
+
+-- ================================================
+-- // PICKER SCREEN
+-- ================================================
+
+local pickerGui = Instance.new("ScreenGui")
+pickerGui.Name = "VloxyPicker"
+pickerGui.ResetOnSpawn = false
+pickerGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+pickerGui.Parent = player.PlayerGui
+
+local overlay = Instance.new("Frame")
+overlay.Size = UDim2.new(1,0,1,0)
+overlay.BackgroundColor3 = Color3.fromRGB(0,0,0)
+overlay.BackgroundTransparency = 0.2
+overlay.BorderSizePixel = 0
+overlay.ZIndex = 100
+overlay.Parent = pickerGui
+
+local pickerCard = Instance.new("Frame")
+pickerCard.Size = UDim2.new(0,480,0,430)
+pickerCard.Position = UDim2.new(0.5,-240,0.6,-215)
+pickerCard.BackgroundColor3 = Color3.fromRGB(8,8,8)
+pickerCard.BackgroundTransparency = 1
+pickerCard.BorderSizePixel = 0
+pickerCard.ZIndex = 101
+pickerCard.Active = true
+pickerCard.Parent = pickerGui
+Instance.new("UICorner", pickerCard).CornerRadius = UDim.new(0,20)
+
+local pickerStroke = Instance.new("UIStroke")
+pickerStroke.Color = Color3.fromRGB(70,70,70)
+pickerStroke.Thickness = 1.5
+pickerStroke.Transparency = 1
+pickerStroke.Parent = pickerCard
+
+-- Top bar
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1,0,0,52)
+topBar.BackgroundColor3 = Color3.fromRGB(12,12,12)
+topBar.BorderSizePixel = 0
+topBar.ZIndex = 102
+topBar.Parent = pickerCard
+Instance.new("UICorner", topBar).CornerRadius = UDim.new(0,20)
+local topFix = Instance.new("Frame")
+topFix.Size=UDim2.new(1,0,0,14) topFix.Position=UDim2.new(0,0,1,-14) topFix.BackgroundColor3=Color3.fromRGB(12,12,12) topFix.BorderSizePixel=0 topFix.ZIndex=102 topFix.Parent=topBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1,0,1,0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "⚡  SELECT YOUR HUB"
+titleLabel.TextColor3 = Color3.fromRGB(220,220,220)
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 18
+titleLabel.ZIndex = 103
+titleLabel.Parent = topBar
+
+local subLabel = Instance.new("TextLabel")
+subLabel.Size = UDim2.new(1,0,0,22)
+subLabel.Position = UDim2.new(0,0,0,56)
+subLabel.BackgroundTransparency = 1
+subLabel.Text = "Click a hub to execute that TP script"
+subLabel.TextColor3 = Color3.fromRGB(100,100,100)
+subLabel.Font = Enum.Font.Gotham
+subLabel.TextSize = 12
+subLabel.ZIndex = 102
+subLabel.Parent = pickerCard
+
+-- ================================================
+-- // HUB CARD BUILDER
+-- ================================================
+
+local function makeHubCard(xPos, avatarId, badgeText, hubName, hubLabel, bgColor, accentColor)
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(0,214,0,314)
+    card.Position = UDim2.new(0,xPos,0,86)
+    card.BackgroundColor3 = bgColor
+    card.BorderSizePixel = 0
+    card.ZIndex = 102
+    card.Parent = pickerCard
+    Instance.new("UICorner",card).CornerRadius = UDim.new(0,16)
+
+    local cs = Instance.new("UIStroke")
+    cs.Color = accentColor cs.Thickness = 1.5 cs.Transparency = 0.4 cs.Parent = card
+
+    -- Avatar
+    local avFrame = Instance.new("Frame")
+    avFrame.Size = UDim2.new(0,110,0,110)
+    avFrame.Position = UDim2.new(0.5,-55,0,14)
+    avFrame.BackgroundColor3 = Color3.fromRGB(18,18,18)
+    avFrame.BorderSizePixel = 0 avFrame.ZIndex = 103 avFrame.Parent = card
+    Instance.new("UICorner",avFrame).CornerRadius = UDim.new(1,0)
+
+    local avS = Instance.new("UIStroke")
+    avS.Color = accentColor avS.Thickness = 2.5 avS.Parent = avFrame
+
+    local avImg = Instance.new("ImageLabel")
+    avImg.Size = UDim2.new(1,-4,1,-4)
+    avImg.Position = UDim2.new(0,2,0,2)
+    avImg.BackgroundTransparency = 1
+    avImg.ZIndex = 104 avImg.Parent = avFrame
+    Instance.new("UICorner",avImg).CornerRadius = UDim.new(1,0)
+
+    local ok, img = pcall(function()
+        return Players:GetUserThumbnailAsync(avatarId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size420x420)
+    end)
+    avImg.Image = ok and img or ""
+
+    -- Best TP badge
+    local badge = Instance.new("TextLabel")
+    badge.Size = UDim2.new(1,-20,0,22)
+    badge.Position = UDim2.new(0,10,0,130)
+    badge.BackgroundColor3 = accentColor
+    badge.BorderSizePixel = 0
+    badge.Text = "★  Best TP"
+    badge.TextColor3 = Color3.fromRGB(255,255,255)
+    badge.Font = Enum.Font.GothamBold
+    badge.TextSize = 12
+    badge.ZIndex = 103
+    badge.Parent = card
+    Instance.new("UICorner",badge).CornerRadius = UDim.new(0,6)
+
+    -- Hub name
+    local nameLabel = Instance.new("TextLabel")
+    nameLabel.Size = UDim2.new(1,-10,0,28)
+    nameLabel.Position = UDim2.new(0,5,0,158)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = hubName
+    nameLabel.TextColor3 = accentColor
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextSize = 16
+    nameLabel.ZIndex = 103
+    nameLabel.Parent = card
+
+    -- Description
+    local descLabel = Instance.new("TextLabel")
+    descLabel.Size = UDim2.new(1,-10,0,40)
+    descLabel.Position = UDim2.new(0,5,0,186)
+    descLabel.BackgroundTransparency = 1
+    descLabel.Text = "• Set Left & Right TP\n• Pick active TP  •  F / R keys"
+    descLabel.TextColor3 = Color3.fromRGB(130,130,130)
+    descLabel.Font = Enum.Font.Gotham
+    descLabel.TextSize = 11
+    descLabel.TextXAlignment = Enum.TextXAlignment.Left
+    descLabel.TextYAlignment = Enum.TextYAlignment.Top
+    descLabel.ZIndex = 103
+    descLabel.Parent = card
+
+    -- Execute button
+    local execBtn = Instance.new("TextButton")
+    execBtn.Size = UDim2.new(1,-20,0,38)
+    execBtn.Position = UDim2.new(0,10,0,264)
+    execBtn.BackgroundColor3 = accentColor
+    execBtn.BorderSizePixel = 0
+    execBtn.Text = "▶  Use " .. hubLabel
+    execBtn.TextColor3 = Color3.fromRGB(255,255,255)
+    execBtn.Font = Enum.Font.GothamBold
+    execBtn.TextSize = 13
+    execBtn.ZIndex = 103
+    execBtn.Parent = card
+    Instance.new("UICorner",execBtn).CornerRadius = UDim.new(0,8)
+
+    execBtn.MouseEnter:Connect(function()
+        TweenService:Create(execBtn,TweenInfo.new(0.15),{BackgroundTransparency=0.25}):Play()
+        TweenService:Create(cs,TweenInfo.new(0.15),{Transparency=0}):Play()
+    end)
+    execBtn.MouseLeave:Connect(function()
+        TweenService:Create(execBtn,TweenInfo.new(0.15),{BackgroundTransparency=0}):Play()
+        TweenService:Create(cs,TweenInfo.new(0.15),{Transparency=0.4}):Play()
+    end)
+
+    return execBtn
+end
+
+-- Vloxy Hub card - YOUR avatar (person running the script)
+local vloxyBtn = makeHubCard(
+    14,
+    player.UserId,
+    "★ Best TP",
+    "⚡ Vloxy Hub",
+    "Vloxy Hub",
+    Color3.fromRGB(16,4,4),
+    Color3.fromRGB(220,30,30)
+)
+
+-- Chino Hub card - Shototodoroki19247 avatar
+local chinoUserId = player.UserId
+local ok2, res2 = pcall(function()
+    return Players:GetUserIdFromNameAsync("Shototodoroki19247")
+end)
+if ok2 then chinoUserId = res2 end
+
+local chinoBtn = makeHubCard(
+    252,
+    chinoUserId, -- Chino's avatar
+    "★ Best TP",
+    "🌿 Chino Hub",
+    "Chino Hub",
+    Color3.fromRGB(4,16,4),
+    Color3.fromRGB(30,200,50)
+)
+
+-- Bottom credit
+local creditLabel = Instance.new("TextLabel")
+creditLabel.Size = UDim2.new(1,0,0,22)
+creditLabel.Position = UDim2.new(0,0,0,406)
+creditLabel.BackgroundTransparency = 1
+creditLabel.Text = "Vloxy Hub  x  Chino Hub  •  Best TP Duel"
+creditLabel.TextColor3 = Color3.fromRGB(55,55,55)
+creditLabel.Font = Enum.Font.Gotham
+creditLabel.TextSize = 11
+creditLabel.ZIndex = 102
+creditLabel.Parent = pickerCard
+
+-- Animate in
+task.spawn(function()
+    TweenService:Create(pickerCard, TweenInfo.new(0.5,Enum.EasingStyle.Back,Enum.EasingDirection.Out), {
+        Position = UDim2.new(0.5,-240,0.5,-215),
+        BackgroundTransparency = 0
+    }):Play()
+    task.wait(0.15)
+    TweenService:Create(pickerStroke, TweenInfo.new(0.3), {Transparency = 0}):Play()
+end)
+
+-- ================================================
+-- // LOAD HUB
+-- ================================================
+
+local function loadHub(hubType)
+    TweenService:Create(pickerCard, TweenInfo.new(0.4,Enum.EasingStyle.Back,Enum.EasingDirection.In), {
+        Position = UDim2.new(0.5,-240,0.4,-215),
+        BackgroundTransparency = 1
+    }):Play()
+    TweenService:Create(overlay, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
+    task.wait(0.5)
+    pickerGui:Destroy()
+
+    -- Theme colors
+    local ACCENT  = hubType=="vloxy" and Color3.fromRGB(255,60,60)   or Color3.fromRGB(60,255,80)
+    local ACCENT2 = hubType=="vloxy" and Color3.fromRGB(200,30,30)   or Color3.fromRGB(30,180,50)
+    local BGMAIN  = hubType=="vloxy" and Color3.fromRGB(10,0,0)      or Color3.fromRGB(0,10,0)
+    local BGTITLE = hubType=="vloxy" and Color3.fromRGB(25,0,0)      or Color3.fromRGB(0,25,0)
+    local BGROW   = hubType=="vloxy" and Color3.fromRGB(22,4,4)      or Color3.fromRGB(4,22,4)
+    local STROKEC = hubType=="vloxy" and Color3.fromRGB(180,0,0)     or Color3.fromRGB(0,160,0)
+    local GLOWC   = hubType=="vloxy" and Color3.fromRGB(200,0,0)     or Color3.fromRGB(0,180,0)
+    local SETBG   = hubType=="vloxy" and Color3.fromRGB(140,0,0)     or Color3.fromRGB(0,130,0)
+    local SETHOV  = hubType=="vloxy" and Color3.fromRGB(180,0,0)     or Color3.fromRGB(0,170,0)
+    local SELBG   = hubType=="vloxy" and Color3.fromRGB(20,4,4)      or Color3.fromRGB(4,20,4)
+    local SELUSE  = hubType=="vloxy" and Color3.fromRGB(160,0,0)     or Color3.fromRGB(0,140,0)
+    local SELDIM  = hubType=="vloxy" and Color3.fromRGB(40,10,10)    or Color3.fromRGB(10,40,10)
+    local HUBNAME = hubType=="vloxy" and "⚡ Vloxy Hub"              or "🌿 Chino Hub"
+    local STATC   = hubType=="vloxy" and Color3.fromRGB(160,60,60)   or Color3.fromRGB(60,160,60)
+    local HINTC   = hubType=="vloxy" and Color3.fromRGB(100,30,30)   or Color3.fromRGB(30,100,30)
+
+    -- Main GUI
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = hubType=="vloxy" and "VloxyTPDuel" or "ChinoTPDuel"
+    screenGui.ResetOnSpawn = false
+    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    screenGui.Parent = player.PlayerGui
+
+    local mainFrame = Instance.new("Frame")
+    mainFrame.Size = UDim2.new(0,240,0,330)
+    mainFrame.Position = UDim2.new(0,20,0.5,-165)
+    mainFrame.BackgroundColor3 = BGMAIN
+    mainFrame.BorderSizePixel = 0
+    mainFrame.Active = true
+    mainFrame.Draggable = true
+    mainFrame.ClipsDescendants = true
+    mainFrame.Parent = screenGui
+    Instance.new("UICorner",mainFrame).CornerRadius=UDim.new(0,14)
+    local ms=Instance.new("UIStroke") ms.Color=STROKEC ms.Thickness=1.8 ms.Parent=mainFrame
+
+    -- Snow
+    local snowflakes={}
+    for i=1,18 do
+        local sf=Instance.new("TextLabel")
+        sf.Size=UDim2.new(0,12,0,12) sf.BackgroundTransparency=1 sf.Text="❄"
+        sf.TextColor3=Color3.fromRGB(255,255,255) sf.TextTransparency=math.random(1,5)/10
+        sf.Font=Enum.Font.GothamBold sf.TextSize=math.random(8,14) sf.ZIndex=2 sf.Parent=mainFrame
+        table.insert(snowflakes,{label=sf,speed=math.random(15,35)/10,drift=math.random(-10,10)/100,startX=math.random(0,100)/100,progress=math.random(0,100)/100})
+    end
+    RunService.Heartbeat:Connect(function(dt)
+        for _,sf in ipairs(snowflakes) do
+            sf.progress+=dt/sf.speed
+            if sf.progress>=1 then sf.progress=0 sf.drift=math.random(-10,10)/100 sf.startX=math.random(0,100)/100 sf.label.TextSize=math.random(8,14) sf.label.TextTransparency=math.random(1,5)/10 end
+            sf.label.Position=UDim2.new(sf.startX+sf.drift*sf.progress,0,sf.progress,0)
+        end
+    end)
+
+    -- Title bar
+    local titleBar=Instance.new("Frame") titleBar.Size=UDim2.new(1,0,0,40) titleBar.BackgroundColor3=BGTITLE titleBar.BorderSizePixel=0 titleBar.ZIndex=5 titleBar.Parent=mainFrame
+    Instance.new("UICorner",titleBar).CornerRadius=UDim.new(0,14)
+    local tf=Instance.new("Frame") tf.Size=UDim2.new(1,0,0,14) tf.Position=UDim2.new(0,0,1,-14) tf.BackgroundColor3=BGTITLE tf.BorderSizePixel=0 tf.ZIndex=5 tf.Parent=titleBar
+    local gl=Instance.new("Frame") gl.Size=UDim2.new(1,0,0,2) gl.Position=UDim2.new(0,0,1,-2) gl.BackgroundColor3=GLOWC gl.BorderSizePixel=0 gl.ZIndex=6 gl.Parent=titleBar
+    local tl=Instance.new("TextLabel") tl.Size=UDim2.new(1,0,1,0) tl.BackgroundTransparency=1 tl.Text=HUBNAME tl.TextColor3=ACCENT tl.Font=Enum.Font.GothamBold tl.TextSize=15 tl.ZIndex=6 tl.Parent=titleBar
+
+    local statusLabel=Instance.new("TextLabel")
+    statusLabel.Size=UDim2.new(1,-20,0,22) statusLabel.Position=UDim2.new(0,10,0,46)
+    statusLabel.BackgroundTransparency=1 statusLabel.Text="Set your TP markers!"
+    statusLabel.TextColor3=STATC statusLabel.Font=Enum.Font.Gotham statusLabel.TextSize=12
+    statusLabel.TextXAlignment=Enum.TextXAlignment.Left statusLabel.ZIndex=5 statusLabel.Parent=mainFrame
+
+    local hintLabel=Instance.new("TextLabel")
+    hintLabel.Size=UDim2.new(1,-20,0,18) hintLabel.Position=UDim2.new(0,10,0,68)
+    hintLabel.BackgroundTransparency=1 hintLabel.Text="[F] = Left TP   [R] = Right TP"
+    hintLabel.TextColor3=HINTC hintLabel.Font=Enum.Font.GothamBold hintLabel.TextSize=11
+    hintLabel.TextXAlignment=Enum.TextXAlignment.Left hintLabel.ZIndex=5 hintLabel.Parent=mainFrame
+
+    local function notify(msg,color) statusLabel.Text=msg statusLabel.TextColor3=color or STATC end
+    local function formatPos(cf) local p=cf.Position return string.format("%.0f, %.0f, %.0f",p.X,p.Y,p.Z) end
+
+    -- USE TP selector
+    local selFrame=Instance.new("Frame")
+    selFrame.Size=UDim2.new(1,-20,0,48) selFrame.Position=UDim2.new(0,10,0,90)
+    selFrame.BackgroundColor3=SELBG selFrame.BorderSizePixel=0 selFrame.ZIndex=5 selFrame.Parent=mainFrame
+    Instance.new("UICorner",selFrame).CornerRadius=UDim.new(0,10)
+    local selS=Instance.new("UIStroke") selS.Color=ACCENT selS.Thickness=1.2 selS.Transparency=0.5 selS.Parent=selFrame
+
+    local selT=Instance.new("TextLabel") selT.Size=UDim2.new(1,0,0,18) selT.Position=UDim2.new(0,0,0,2) selT.BackgroundTransparency=1 selT.Text="USE TP" selT.TextColor3=ACCENT2 selT.Font=Enum.Font.GothamBold selT.TextSize=10 selT.ZIndex=6 selT.Parent=selFrame
+
+    local useL=Instance.new("TextButton") useL.Size=UDim2.new(0.5,-6,0,24) useL.Position=UDim2.new(0,4,0,21) useL.BackgroundColor3=SELDIM useL.BorderSizePixel=0 useL.Text="◀  Left" useL.TextColor3=Color3.fromRGB(170,170,170) useL.Font=Enum.Font.GothamBold useL.TextSize=12 useL.ZIndex=6 useL.Parent=selFrame
+    Instance.new("UICorner",useL).CornerRadius=UDim.new(0,6)
+    local useR=Instance.new("TextButton") useR.Size=UDim2.new(0.5,-6,0,24) useR.Position=UDim2.new(0.5,2,0,21) useR.BackgroundColor3=SELDIM useR.BorderSizePixel=0 useR.Text="Right  ▶" useR.TextColor3=Color3.fromRGB(170,170,170) useR.Font=Enum.Font.GothamBold useR.TextSize=12 useR.ZIndex=6 useR.Parent=selFrame
+    Instance.new("UICorner",useR).CornerRadius=UDim.new(0,6)
+
+    useL.MouseButton1Click:Connect(function() useL.BackgroundColor3=SELUSE useL.TextColor3=Color3.fromRGB(255,255,255) useR.BackgroundColor3=SELDIM useR.TextColor3=Color3.fromRGB(170,170,170) notify("◀ Using LEFT TP",ACCENT2) end)
+    useR.MouseButton1Click:Connect(function() useR.BackgroundColor3=SELUSE useR.TextColor3=Color3.fromRGB(255,255,255) useL.BackgroundColor3=SELDIM useL.TextColor3=Color3.fromRGB(170,170,170) notify("▶ Using RIGHT TP",ACCENT) end)
+
+    -- Section builder
+    local function makeSection(yPos, side, key)
+        local frame=Instance.new("Frame") frame.Size=UDim2.new(1,-20,0,34) frame.Position=UDim2.new(0,10,0,yPos) frame.BackgroundColor3=BGROW frame.BorderSizePixel=0 frame.ZIndex=5 frame.Parent=mainFrame
+        Instance.new("UICorner",frame).CornerRadius=UDim.new(0,8)
+        local fs=Instance.new("UIStroke") fs.Color=ACCENT fs.Thickness=1 fs.Transparency=0.5 fs.Parent=frame
+        local dot=Instance.new("Frame") dot.Size=UDim2.new(0,10,0,10) dot.Position=UDim2.new(0,10,0.5,-5) dot.BackgroundColor3=Color3.fromRGB(40,40,40) dot.BorderSizePixel=0 dot.ZIndex=6 dot.Parent=frame
+        Instance.new("UICorner",dot).CornerRadius=UDim.new(1,0)
+        local coord=Instance.new("TextLabel") coord.Size=UDim2.new(1,-28,1,0) coord.Position=UDim2.new(0,26,0,0) coord.BackgroundTransparency=1 coord.Text=side.." TP: Not Set" coord.TextColor3=Color3.fromRGB(200,180,180) coord.Font=Enum.Font.Gotham coord.TextSize=11 coord.TextXAlignment=Enum.TextXAlignment.Left coord.ZIndex=6 coord.Parent=frame
+
+        local setBtn=Instance.new("TextButton") setBtn.Size=UDim2.new(0.62,-14,0,34) setBtn.Position=UDim2.new(0,10,0,yPos+40) setBtn.BackgroundColor3=SETBG setBtn.BorderSizePixel=0 setBtn.Text="Set "..side.." TP" setBtn.TextColor3=Color3.fromRGB(255,255,255) setBtn.Font=Enum.Font.GothamBold setBtn.TextSize=12 setBtn.ZIndex=5 setBtn.Parent=mainFrame
+        Instance.new("UICorner",setBtn).CornerRadius=UDim.new(0,8)
+        local tpBtn=Instance.new("TextButton") tpBtn.Size=UDim2.new(0.38,-6,0,34) tpBtn.Position=UDim2.new(0.62,0,0,yPos+40) tpBtn.BackgroundColor3=BGROW tpBtn.BorderSizePixel=0 tpBtn.Text="TP ["..key.."]" tpBtn.TextColor3=ACCENT tpBtn.Font=Enum.Font.GothamBold tpBtn.TextSize=12 tpBtn.ZIndex=5 tpBtn.Parent=mainFrame
+        Instance.new("UICorner",tpBtn).CornerRadius=UDim.new(0,8)
+        local ts=Instance.new("UIStroke") ts.Color=ACCENT ts.Thickness=1.2 ts.Transparency=0.4 ts.Parent=tpBtn
+
+        setBtn.MouseEnter:Connect(function() TweenService:Create(setBtn,TweenInfo.new(0.15),{BackgroundColor3=SETHOV}):Play() end)
+        setBtn.MouseLeave:Connect(function() TweenService:Create(setBtn,TweenInfo.new(0.15),{BackgroundColor3=SETBG}):Play() end)
+
+        local function flash() dot.BackgroundColor3=ACCENT fs.Transparency=0 task.delay(0.5,function() fs.Transparency=0.5 end) end
+        return setBtn,tpBtn,coord,flash
+    end
+
+    local leftSetBtn,leftTPBtn,leftCoord,flashLeft   = makeSection(152,"LEFT","F")
+    local rightSetBtn,rightTPBtn,rightCoord,flashRight = makeSection(210,"RIGHT","R")
+
+    local function doSetLeft() leftTP=rootPart.CFrame leftCoord.Text="LEFT: "..formatPos(leftTP) flashLeft() notify("✅ Left TP set!",ACCENT2) end
+    local function doSetRight() rightTP=rootPart.CFrame rightCoord.Text="RIGHT: "..formatPos(rightTP) flashRight() notify("✅ Right TP set!",ACCENT) end
+    local function doTPLeft() if leftTP then rootPart.CFrame=leftTP notify("⚡ TP'd Left!",ACCENT2) else notify("❌ Left TP not set!",Color3.fromRGB(255,80,80)) end end
+    local function doTPRight() if rightTP then rootPart.CFrame=rightTP notify("⚡ TP'd Right!",ACCENT) else notify("❌ Right TP not set!",Color3.fromRGB(255,80,80)) end end
+
+    -- Only Set buttons set TP, F key TPs left only (no R key)
+    leftSetBtn.MouseButton1Click:Connect(doSetLeft)
+    rightSetBtn.MouseButton1Click:Connect(doSetRight)
+    leftTPBtn.MouseButton1Click:Connect(doTPLeft)
+    rightTPBtn.MouseButton1Click:Connect(doTPRight)
+
+    UserInputService.InputBegan:Connect(function(input,gp)
+        if gp then return end
+        if input.KeyCode==Enum.KeyCode.F then doTPLeft() end
+    end)
+
+    -- ============================================
+    -- AUTO TP WHEN HIT BY BAT
+    -- ============================================
+    local autoTPCooldown = false
+    local lastHealth = 100
+
+    local function getClosestTP()
+        if not leftTP and not rightTP then return nil end
+        if leftTP and not rightTP then return leftTP end
+        if rightTP and not leftTP then return rightTP end
+        local pos = rootPart.Position
+        local dL = (pos - leftTP.Position).Magnitude
+        local dR = (pos - rightTP.Position).Magnitude
+        return dL < dR and leftTP or rightTP
+    end
+
+    local function hookHumanoid(hum)
+        lastHealth = hum.Health
+        hum.HealthChanged:Connect(function(newHealth)
+            if autoTPCooldown then return end
+            if newHealth >= lastHealth then lastHealth = newHealth return end
+            lastHealth = newHealth
+            local target = getClosestTP()
+            if not target then
+                notify("❌ No TP set! Set a marker!", Color3.fromRGB(255,80,80))
+                return
+            end
+            autoTPCooldown = true
+            rootPart.CFrame = target
+            notify("⚡ Auto-TP! Got hit by bat!", Color3.fromRGB(255,220,50))
+            task.wait(0.3)
+            autoTPCooldown = false
+        end)
+    end
+
+    hookHumanoid(humanoid)
+
+    -- ============================================
+    -- OPTIMIZER / LAGGER BUTTON
+    -- ============================================
+
+    local optimizerActive = false
+
+    local optFrame = Instance.new("Frame")
+    optFrame.Size = UDim2.new(1,-20,0,58)
+    optFrame.Position = UDim2.new(0,10,0,248)
+    optFrame.BackgroundColor3 = SELBG
+    optFrame.BorderSizePixel = 0
+    optFrame.ZIndex = 5
+    optFrame.Parent = mainFrame
+    Instance.new("UICorner",optFrame).CornerRadius = UDim.new(0,10)
+
+    local optStroke = Instance.new("UIStroke")
+    optStroke.Color = Color3.fromRGB(255,200,0)
+    optStroke.Thickness = 1.3
+    optStroke.Transparency = 0.3
+    optStroke.Parent = optFrame
+
+    local optTitle = Instance.new("TextLabel")
+    optTitle.Size = UDim2.new(1,0,0,18)
+    optTitle.Position = UDim2.new(0,0,0,2)
+    optTitle.BackgroundTransparency = 1
+    optTitle.Text = "⚡ LAGGER"
+    optTitle.TextColor3 = Color3.fromRGB(255,200,0)
+    optTitle.Font = Enum.Font.GothamBold
+    optTitle.TextSize = 10
+    optTitle.ZIndex = 6
+    optTitle.Parent = optFrame
+
+    local optBtn = Instance.new("TextButton")
+    optBtn.Size = UDim2.new(1,-10,0,32)
+    optBtn.Position = UDim2.new(0,5,0,21)
+    optBtn.BackgroundColor3 = Color3.fromRGB(40,32,0)
+    optBtn.BorderSizePixel = 0
+    optBtn.Text = "🚀  Boost FPS + Speed + No Lag"
+    optBtn.TextColor3 = Color3.fromRGB(255,220,80)
+    optBtn.Font = Enum.Font.GothamBold
+    optBtn.TextSize = 12
+    optBtn.ZIndex = 6
+    optBtn.Parent = optFrame
+    Instance.new("UICorner",optBtn).CornerRadius = UDim.new(0,7)
+    local obs = Instance.new("UIStroke") obs.Color=Color3.fromRGB(255,200,0) obs.Thickness=1 obs.Transparency=0.5 obs.Parent=optBtn
+
+    local function applyBoost()
+        -- Lower graphics quality for max FPS
+        pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
+        -- Disable shadows
+        pcall(function() game:GetService("Lighting").GlobalShadows = false end)
+        -- Kill particles, trails, effects
+        pcall(function()
+            for _,v in pairs(workspace:GetDescendants()) do
+                if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+                    v.Enabled = false
+                end
+            end
+        end)
+        -- Speed boost
+        pcall(function()
+            if humanoid then humanoid.WalkSpeed=32 humanoid.JumpPower=60 end
+        end)
+    end
+
+    local function removeBoost()
+        pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Automatic end)
+        pcall(function() game:GetService("Lighting").GlobalShadows = true end)
+        pcall(function()
+            for _,v in pairs(workspace:GetDescendants()) do
+                if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+                    v.Enabled = true
+                end
+            end
+        end)
+        pcall(function()
+            if humanoid then humanoid.WalkSpeed=16 humanoid.JumpPower=50 end
+        end)
+    end
+
+    optBtn.MouseButton1Click:Connect(function()
+        optimizerActive = not optimizerActive
+        if optimizerActive then
+            applyBoost()
+            optBtn.BackgroundColor3 = Color3.fromRGB(0,70,0)
+            optBtn.TextColor3 = Color3.fromRGB(80,255,100)
+            optBtn.Text = "✅  BOOSTED! FPS Max + Speed ON"
+            optStroke.Color = Color3.fromRGB(80,255,100)
+            obs.Color = Color3.fromRGB(80,255,100)
+            optTitle.Text = "⚡ LAGGER  [ON]"
+            optTitle.TextColor3 = Color3.fromRGB(80,255,100)
+            notify("🚀 Max FPS + Speed Boost ON!",Color3.fromRGB(80,255,120))
+        else
+            removeBoost()
+            optBtn.BackgroundColor3 = Color3.fromRGB(40,32,0)
+            optBtn.TextColor3 = Color3.fromRGB(255,220,80)
+            optBtn.Text = "🚀  Boost FPS + Speed + No Lag"
+            optStroke.Color = Color3.fromRGB(255,200,0)
+            obs.Color = Color3.fromRGB(255,200,0)
+            optTitle.Text = "⚡ LAGGER"
+            optTitle.TextColor3 = Color3.fromRGB(255,200,0)
+            notify("Optimizer OFF",STATC)
+        end
+    end)
+
+    optBtn.MouseEnter:Connect(function() TweenService:Create(optBtn,TweenInfo.new(0.15),{BackgroundTransparency=0.3}):Play() end)
+    optBtn.MouseLeave:Connect(function() TweenService:Create(optBtn,TweenInfo.new(0.15),{BackgroundTransparency=0}):Play() end)
+
+    player.CharacterAdded:Connect(function(newChar)
+        character=newChar
+        humanoid=newChar:WaitForChild("Humanoid")
+        rootPart=newChar:WaitForChild("HumanoidRootPart")
+        leftTP=nil rightTP=nil
+        leftCoord.Text="LEFT TP: Not Set" rightCoord.Text="RIGHT TP: Not Set"
+        notify("Respawned – re-setting TPs...",STATC)
+        task.spawn(function()
+            task.wait(0.5)
+            leftTP  = rootPart.CFrame * CFrame.new(-89.2, 0, 0)
+            rightTP = rootPart.CFrame * CFrame.new( 89.2, 0, 0)
+            leftCoord.Text  = "LEFT: "  .. formatPos(leftTP)
+            rightCoord.Text = "RIGHT: " .. formatPos(rightTP)
+            flashLeft() flashRight()
+            notify("✅ TPs re-set after respawn!",ACCENT2)
+            -- re-hook humanoid for auto TP on hit
+            hookHumanoid(humanoid)
+        end)
+        if optimizerActive then
+            task.wait(0.5)
+            pcall(function() humanoid.WalkSpeed=32 humanoid.JumpPower=60 end)
+        end
+    end)
+
+    -- Resize main frame to fit optimizer
+    mainFrame.Size = UDim2.new(0,240,0,320)
+
+    -- AUTO SET: Left TP = 89.2 studs LEFT, Right TP = 89.2 studs RIGHT
+    local function autoSetBothTP()
+        task.wait(0.5)
+        leftTP  = rootPart.CFrame * CFrame.new(-89.2, 0, 0)
+        rightTP = rootPart.CFrame * CFrame.new( 89.2, 0, 0)
+        leftCoord.Text  = "LEFT: "  .. formatPos(leftTP)
+        rightCoord.Text = "RIGHT: " .. formatPos(rightTP)
+        flashLeft() flashRight()
+        notify("✅ Auto-set! 89.2 studs left & right", ACCENT2)
+    end
+    task.spawn(autoSetBothTP)
+
+    notify("Auto-setting TPs 89.2 studs each side...", STATC)
+end
+
+-- Wire up buttons
+vloxyBtn.MouseButton1Click:Connect(function() loadHub("vloxy") end)
+chinoBtn.MouseButton1Click:Connect(function() loadHub("chino") end)
